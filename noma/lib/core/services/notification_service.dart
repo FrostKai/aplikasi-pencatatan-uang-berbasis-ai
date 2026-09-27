@@ -101,6 +101,7 @@ class NotificationService {
     required int minute,
   }) async {
     try {
+      await _notificationsPlugin.cancel(dailyReminderId);
       await _notificationsPlugin.zonedSchedule(
         dailyReminderId,
         'Pengingat Catat Harian',
@@ -113,6 +114,10 @@ class NotificationService {
         matchDateTimeComponents: DateTimeComponents.time,
         payload: _dailyReminderPayload,
       );
+      final pending = await _notificationsPlugin.pendingNotificationRequests();
+      if (!pending.any((request) => request.id == dailyReminderId)) {
+        throw StateError('Daily reminder schedule was not registered.');
+      }
     } catch (e) {
       debugPrint('Error scheduling daily reminder: $e');
       rethrow;

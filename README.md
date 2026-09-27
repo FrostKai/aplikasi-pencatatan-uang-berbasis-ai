@@ -93,7 +93,15 @@ SHA256SUMS.txt
 
 ## Catatan Release
 
-Versi saat ini: `1.1.1`
+Versi saat ini: `1.1.2`
+
+### v1.1.2 - AI & Reminder Fix
+
+- AI Teks memakai model Gemini aktif.
+- AI Teks tetap bisa fallback ke parser lokal saat API key belum tersedia atau layanan AI tidak dapat dihubungi.
+- Nomi AI mengirim riwayat chat dalam urutan percakapan yang benar.
+- API key Gemini invalid tetap menampilkan error jelas.
+- Pengingat catatan harian Android diperbaiki agar bisa dimatikan lalu diaktifkan ulang.
 
 Package Android: `com.noma.app`
 

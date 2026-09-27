@@ -32,11 +32,13 @@ class ChatbotRepository implements IChatbotRepository {
   Future<List<ChatMessage>> getRecentMessages({int limit = 10}) async {
     await _purgeOldMessages();
 
-    return (_db.select(_db.chatMessages)
-          ..where((t) => t.createdAt.isBiggerOrEqualValue(_cutoff24HoursMs))
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
-          ..limit(limit))
-        .get();
+    final rows =
+        await (_db.select(_db.chatMessages)
+              ..where((t) => t.createdAt.isBiggerOrEqualValue(_cutoff24HoursMs))
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+              ..limit(limit))
+            .get();
+    return rows.reversed.toList();
   }
 
   @override
@@ -57,9 +59,8 @@ class ChatbotRepository implements IChatbotRepository {
 
   Future<int> _purgeOldMessages() {
     final cutoff = _cutoff24HoursMs;
-    return (_db.delete(_db.chatMessages)
-          ..where((t) => t.createdAt.isSmallerThanValue(cutoff)))
-        .go();
+    return (_db.delete(
+      _db.chatMessages,
+    )..where((t) => t.createdAt.isSmallerThanValue(cutoff))).go();
   }
 }
-

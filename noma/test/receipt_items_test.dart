@@ -116,6 +116,71 @@ void main() {
       expect(items.first.name, 'Susu');
       expect(ReceiptReviewUtils.totalItems(items), 25000);
     });
+
+    test(
+      'parseNaturalText uses active Gemini model and local fallback',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        await ApiKeyService.saveApiKey('AIzaSyTestKey');
+
+        final requestedUrls = <String>[];
+        final dio = Dio()
+          ..httpClientAdapter = _FakeAdapter((options) {
+            requestedUrls.add(options.uri.toString());
+            return _geminiError(503, 'UNAVAILABLE');
+          });
+
+        final result = await GeminiApiService(
+          dio: dio,
+        ).parseNaturalText('makan bakso 25000 qris');
+
+        expect(requestedUrls.first, contains('gemini-3.8-flash'));
+        expect(result['amount'], 25000);
+        expect(result['category'], 'Makanan & Minuman');
+      },
+    );
+
+    test('parseNaturalText keeps invalid API key error visible', () async {
+      SharedPreferences.setMockInitialValues({});
+      await ApiKeyService.saveApiKey('AIzaSyBadKey');
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeAdapter(
+          (_) => _geminiError(400, 'API_KEY_INVALID'),
+        );
+
+      expect(
+        () => GeminiApiService(dio: dio).parseNaturalText('makan 25000'),
+        throwsA(
+          predicate(
+            (error) => error.toString().contains('API Key tidak valid'),
+          ),
+        ),
+      );
+    });
+
+    test('sendChatMessage keeps invalid API key error visible', () async {
+      SharedPreferences.setMockInitialValues({});
+      await ApiKeyService.saveApiKey('AIzaSyBadKey');
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeAdapter(
+          (_) => _geminiError(400, 'API_KEY_INVALID'),
+        );
+
+      expect(
+        () => GeminiApiService(dio: dio).sendChatMessage(
+          userMessage: 'berapa saldo saya?',
+          financialContext: 'Total Saldo Bersih: Rp 0',
+          conversationHistory: const [],
+        ),
+        throwsA(
+          predicate(
+            (error) => error.toString().contains('API Key tidak valid'),
+          ),
+        ),
+      );
+    });
   });
 
   group('transaction items repository', () {
@@ -312,6 +377,18 @@ ResponseBody _geminiResponse(String text) {
       ],
     }),
     200,
+    headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    },
+  );
+}
+
+ResponseBody _geminiError(int statusCode, String message) {
+  return ResponseBody.fromString(
+    jsonEncode({
+      'error': {'message': message},
+    }),
+    statusCode,
     headers: {
       Headers.contentTypeHeader: [Headers.jsonContentType],
     },

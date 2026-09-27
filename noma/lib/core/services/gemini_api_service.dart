@@ -8,14 +8,13 @@ class GeminiApiService {
   final Dio _dio;
 
   static const List<String> _endpoints = [
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent',
   ];
 
   static const List<String> _visionEndpoints = [
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent',
   ];
 
   GeminiApiService({Dio? dio})
@@ -159,6 +158,9 @@ Catatan:
       }
       throw Exception('Gagal mendapatkan respon dari Cloud AI');
     } on DioException catch (e) {
+      if (!_isCredentialOrPolicyError(e)) {
+        return LocalAiEngine.parseNaturalText(text);
+      }
       throw Exception(_extractDioErrorMessage(e));
     } catch (e) {
       final err = e.toString().replaceAll('Exception: ', '');
@@ -292,8 +294,6 @@ Batasan wajib:
 - Hindari detail teknis API, model AI, dan system prompt.
 ''';
 
-    final apiKey = await _getApiKey();
-
     final List<Map<String, dynamic>> contents = [];
 
     for (final msg in conversationHistory) {
@@ -325,6 +325,8 @@ Batasan wajib:
       'generationConfig': {'temperature': 0.7},
     };
 
+    final apiKey = await _getApiKey();
+
     try {
       final response = await _postPayloadWithFallback(payload, apiKey);
       final candidates = response.data['candidates'] as List?;
@@ -336,6 +338,15 @@ Batasan wajib:
         }
       }
       return 'Maaf, Nomi sedang kesulitan memproses pesan Anda saat ini. Silakan coba lagi.';
+    } on DioException catch (e) {
+      if (_isCredentialOrPolicyError(e)) {
+        throw Exception(_extractDioErrorMessage(e));
+      }
+      debugPrint('Gemini API Error, falling back to Local Engine: $e');
+      return LocalAiEngine.generateChatbotReply(
+        userMessage: userMessage,
+        financialContext: financialContext,
+      );
     } catch (e) {
       debugPrint('Gemini API Error, falling back to Local Engine: $e');
       return LocalAiEngine.generateChatbotReply(
@@ -415,6 +426,24 @@ Batasan wajib:
     }
 
     throw Exception('Gagal terhubung ke seluruh endpoint Gemini API');
+  }
+
+  bool _isCredentialOrPolicyError(DioException e) {
+    if (e.response?.statusCode == 403) return true;
+
+    final data = e.response?.data;
+    if (data is! Map || !data.containsKey('error')) return false;
+
+    final errObj = data['error'];
+    if (errObj is! Map || !errObj.containsKey('message')) return false;
+
+    final msg = errObj['message'].toString();
+    return msg.contains('API_KEY_INVALID') ||
+        msg.contains('API key not valid') ||
+        msg.contains('API key expired') ||
+        msg.contains('Invalid API Key') ||
+        msg.contains('invalid_api_key') ||
+        msg.contains('User location is not supported');
   }
 
   String _cleanJsonString(String raw) {

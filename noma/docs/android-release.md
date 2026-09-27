@@ -1,6 +1,14 @@
 # Rilis Android Noma
 
-Rilis ini memakai package ID `com.noma.app`, versi `1.1.1`, dan minimum Android 7.0 (API 24). Semua transaksi tetap tersimpan lokal. APK baru **tidak** membaca data instalasi lama dengan package ID `com.example.noma` secara otomatis.
+Rilis ini memakai package ID `com.noma.app`, versi `1.1.2`, dan minimum Android 7.0 (API 24). Semua transaksi tetap tersimpan lokal. APK baru **tidak** membaca data instalasi lama dengan package ID `com.example.noma` secara otomatis.
+
+## v1.1.2 - AI & Reminder Fix
+
+- AI Teks memakai model Gemini aktif.
+- AI Teks tetap bisa fallback ke parser lokal saat API key belum tersedia atau layanan AI tidak dapat dihubungi.
+- Nomi AI mengirim riwayat chat dalam urutan percakapan yang benar.
+- API key Gemini invalid tetap menampilkan error jelas.
+- Pengingat catatan harian Android diperbaiki agar bisa dimatikan lalu diaktifkan ulang.
 
 ## APK untuk dibagikan
 
